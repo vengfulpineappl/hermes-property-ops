@@ -1,0 +1,34 @@
+# SQLite databases & WAL sidecars
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Credentials, tokens & environment
+.env
+.env.*
+auth.json
+google_token.json
+google_client_secret.json
+
+# Generated invoice artifacts & backups
+invoices/
+billing/invoices/
+*.bak*
+*.zero-bill-*
+
+# Python cache & virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+*.swp
+
+# HyperFrames local cache & Node deps
+.hyperframes/
+node_modules/
+video/renders/

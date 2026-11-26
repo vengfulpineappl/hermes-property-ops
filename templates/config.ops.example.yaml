@@ -1,0 +1,57 @@
+# Example Hermes profile config for Zalo Property Operations with multi-provider fallback
+model:
+  default: google/gemini-2.5-flash
+  provider: openrouter
+
+plugins:
+  enabled:
+    - zalo-platform
+  disabled: []
+
+# Resilience fallback chain: primary fast tier first, then secondary cloud fallbacks
+fallback_providers:
+  - provider: openrouter
+    model: google/gemini-2.5-flash-lite
+  - provider: openrouter
+    model: deepseek/deepseek-chat
+
+# Subagent routing tiers (vision OCR -> fast, complex audits -> Thinking, routine -> Everyday)
+delegation:
+  backend: model_map
+  max_concurrent_children: 5
+  backends:
+    model_map:
+      default: Everyday
+      options:
+        - name: fast
+          description: Low-latency OCR and meter photo digit extraction
+          provider: openrouter
+          model: google/gemini-2.5-flash-lite
+          reasoning_effort: medium
+        - name: Thinking
+          description: Deep lease audit and reconciliation
+          provider: openrouter
+          model: google/gemini-2.5-pro
+          reasoning_effort: medium
+        - name: Everyday
+          description: Daily operations, billing, and Zalo summaries
+          provider: openrouter
+          model: google/gemini-2.5-flash
+          reasoning_effort: medium
+
+platforms:
+  zalo:
+    enabled: true
+    extra:
+      bot_token: ${ZALO_BOT_TOKEN}
+      dm_policy: allowlist
+      allow_all: false
+      allowed_users:
+        - <OPERATOR_ZALO_ID>
+        - <MANAGER_ZALO_ID>
+
+memory:
+  user_char_limit: 2200
+
+checkpoints:
+  enabled: true

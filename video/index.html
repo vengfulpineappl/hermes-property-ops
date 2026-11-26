@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #070b14;
+        --surface: #0f172a;
+        --surface-2: #162033;
+        --border: rgba(148, 163, 184, 0.22);
+        --border-strong: rgba(56, 189, 248, 0.42);
+        --ink: #f8fafc;
+        --ink-soft: #cbd5e1;
+        --ink-muted: #94a3b8;
+        --cyan: #38bdf8;
+        --emerald: #34d399;
+        --amber: #fbbf24;
+        --violet: #a78bfa;
+        --blue: #60a5fa;
+        --font-sans: "Inter", "DejaVu Sans", "Liberation Sans", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", ui-monospace, monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background:
+          radial-gradient(960px 620px at 14% 12%, rgba(56, 189, 248, 0.14), transparent 65%),
+          radial-gradient(920px 640px at 88% 82%, rgba(167, 139, 250, 0.13), transparent 65%),
+          radial-gradient(760px 540px at 52% 48%, rgba(16, 185, 129, 0.06), transparent 70%),
+          var(--bg);
+      }
+
+      /* Subtle architectural dot grid */
+      .bg-grid {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+        background-size: 36px 36px;
+        opacity: 0.45;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Persistent top HUD bar */
+      .hud-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1920px;
+        height: 76px;
+        padding: 0 72px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 40;
+      }
+
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #38bdf8, #818cf8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 18px;
+        color: #04111f;
+      }
+
+      .brand-name {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .brand-sub {
+        font-size: 16px;
+        color: var(--ink-soft);
+        font-family: var(--font-mono);
+      }
+
+      .hud-pills {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .hud-pill {
+        padding: 7px 16px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink-soft);
+      }
+
+      .hud-pill.accent {
+        border-color: rgba(56, 189, 248, 0.55);
+        color: #e0f2fe;
+        background: rgba(14, 116, 144, 0.35);
+      }
+
+      /* Timeline progress bar along very top */
+      .progress-track {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1920px;
+        height: 5px;
+        background: rgba(148, 163, 184, 0.14);
+        z-index: 50;
+      }
+
+      .progress-fill {
+        width: 1920px;
+        height: 5px;
+        background: linear-gradient(90deg, #38bdf8, #a78bfa, #34d399);
+        transform-origin: left center;
+      }
+
+      /* Shared clip layer */
+      .clip {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+
+      .scene-inner {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        padding: 96px 72px 148px 72px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      /* Scene header */
+      .scene-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+
+      .kicker.cyan {
+        background: rgba(14, 116, 144, 0.42);
+        border: 1px solid rgba(56, 189, 248, 0.5);
+        color: #e0f2fe;
+      }
+
+      .kicker.emerald {
+        background: rgba(6, 95, 70, 0.48);
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        color: #d1fae5;
+      }
+
+      .kicker.violet {
+        background: rgba(91, 33, 182, 0.45);
+        border: 1px solid rgba(167, 139, 250, 0.5);
+        color: #ede9fe;
+      }
+
+      .kicker.amber {
+        background: rgba(146, 64, 14, 0.48);
+        border: 1px solid rgba(251, 191, 36, 0.5);
+        color: #fef3c7;
+      }
+
+      .scene-title {
+        font-size: 48px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        color: var(--ink);
+      }
+
+      .step-tag {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid var(--border);
+      }
+
+      /* Glass cards */
+      .card {
+        background: linear-gradient(180deg, rgba(18, 28, 49, 0.96), rgba(11, 18, 34, 0.98));
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+      }
+
+      .card-bar {
+        height: 46px;
+        padding: 0 20px;
+        background: rgba(30, 41, 59, 0.72);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .dots {
+        display: flex;
+        gap: 8px;
+      }
+
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+
+      .dot.r { background: #f87171; }
+      .dot.y { background: #fbbf24; }
+      .dot.g { background: #34d399; }
+
+      .card-bar-title {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--ink-soft);
+        font-weight: 600;
+      }
+
+      /* Captions bar (bottom center) */
+      .caption-layer {
+        z-index: 45;
+        pointer-events: none;
+      }
+
+      .caption-box {
+        position: absolute;
+        bottom: 34px;
+        left: 160px;
+        width: 1600px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .caption-pill {
+        padding: 16px 34px;
+        border-radius: 16px;
+        background: rgba(7, 11, 20, 0.94);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: #f8fafc;
+        text-align: center;
+      }
+
+      .caption-pill .hl-cyan { color: #7dd3fc; }
+      .caption-pill .hl-emerald { color: #6ee7b7; }
+      .caption-pill .hl-amber { color: #fde68a; }
+      .caption-pill .hl-violet { color: #ddd6fe; }
+
+      /* ================= SCENE 1 ================= */
+      .s1-grid {
+        display: grid;
+        grid-template-columns: 1.18fr 0.82fr;
+        gap: 32px;
+        flex: 1;
+        align-items: stretch;
+      }
+
+      .prompt-body {
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .user-bubble {
+        align-self: flex-end;
+        max-width: 92%;
+        padding: 22px 26px;
+        border-radius: 20px 20px 6px 20px;
+        background: linear-gradient(135deg, #0369a1, #1d4ed8);
+        color: #f8fafc;
+        font-size: 23px;
+        line-height: 1.45;
+        font-weight: 500;
+      }
+
+      .agent-reply {
+        padding: 24px 26px;
+        border-radius: 20px 20px 20px 6px;
+        background: rgba(15, 23, 42, 0.95);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .model-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 10px;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .badge.cyan { background: #0c4a6e; color: #e0f2fe; border: 1px solid #38bdf8; }
+      .badge.violet { background: #4c1d95; color: #ede9fe; border: 1px solid #a78bfa; }
+      .badge.emerald { background: #064e3b; color: #d1fae5; border: 1px solid #34d399; }
+      .badge.amber { background: #78350f; color: #fef3c7; border: 1px solid #fbbf24; }
+      .badge.slate { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; }
+
+      .agent-copy {
+        font-size: 21px;
+        line-height: 1.48;
+        color: var(--ink-soft);
+      }
+
+      .tool-line {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #070b14;
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: #6ee7b7;
+      }
+
+      .subagent-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        justify-content: center;
+      }
+
+      .sub-card {
+        padding: 24px 26px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(22, 32, 51, 0.96), rgba(13, 20, 36, 0.98));
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .sub-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sub-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .sub-meta {
+        font-size: 18px;
+        color: var(--ink-soft);
+        line-height: 1.4;
+      }
+
+      .status-pill {
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 700;
+        background: #064e3b;
+        color: #a7f3d0;
+        border: 1px solid #34d399;
+      }
+
+      /* ================= SCENE 2 ================= */
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 22px;
+        margin-bottom: 24px;
+      }
+
+      .kpi-card {
+        padding: 22px 26px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(20, 30, 52, 0.96), rgba(11, 18, 34, 0.98));
+        border: 1px solid var(--border);
+      }
+
+      .kpi-label {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--ink-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 8px;
+      }
+
+      .kpi-value {
+        font-size: 44px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--ink);
+      }
+
+      .kpi-sub {
+        font-size: 16px;
+        color: #7dd3fc;
+        margin-top: 6px;
+        font-weight: 600;
+      }
+
+      .s2-main {
+        display: grid;
+        grid-template-columns: 1.35fr 0.65fr;
+        gap: 26px;
+        flex: 1;
+      }
+
+      .table-wrap {
+        padding: 18px 24px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .t-head,
+      .t-row {
+        display: grid;
+        grid-template-columns: 110px 210px 140px 150px 1fr;
+        align-items: center;
+        padding: 14px 18px;
+        border-radius: 12px;
+      }
+
+      .t-head {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        background: rgba(30, 41, 59, 0.6);
+      }
+
+      .t-row {
+        font-size: 19px;
+        color: var(--ink);
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      .t-mono {
+        font-family: var(--font-mono);
+        font-weight: 700;
+        color: #7dd3fc;
+      }
+
+      .wal-panel {
+        padding: 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .wal-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .wal-item {
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: rgba(7, 11, 20, 0.72);
+        border: 1px solid var(--border);
+      }
+
+      .wal-item-head {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 700;
+        color: #6ee7b7;
+        margin-bottom: 6px;
+      }
+
+      .wal-item-body {
+        font-size: 17px;
+        color: var(--ink-soft);
+        line-height: 1.4;
+      }
+
+      /* ================= SCENE 3 ================= */
+      .s3-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 34px;
+        flex: 1;
+        align-items: stretch;
+      }
+
+      .zalo-phone {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .zalo-header {
+        padding: 18px 26px;
+        background: linear-gradient(90deg, #0054b8, #0068ff);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .zalo-title {
+        font-size: 22px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      .zalo-sub {
+        font-size: 15px;
+        color: #dbeafe;
+        font-family: var(--font-mono);
+      }
+
+      .zalo-chat {
+        padding: 24px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        flex: 1;
+        background: #0c1424;
+      }
+
+      .z-msg {
+        padding: 18px 22px;
+        border-radius: 16px;
+        background: #162238;
+        border: 1px solid rgba(96, 165, 250, 0.35);
+        font-size: 19px;
+        line-height: 1.48;
+        color: #f8fafc;
+      }
+
+      .z-msg strong {
+        color: #93c5fd;
+      }
+
+      .z-msg.rain {
+        border-color: rgba(251, 191, 36, 0.55);
+        background: rgba(120, 53, 15, 0.28);
+      }
+
+      .z-msg.rain strong {
+        color: #fde68a;
+      }
+
+      .s3-rules {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        justify-content: center;
+      }
+
+      .rule-card {
+        padding: 24px 26px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(20, 30, 52, 0.96), rgba(11, 18, 34, 0.98));
+        border: 1px solid var(--border);
+      }
+
+      .rule-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+
+      .rule-title {
+        font-size: 23px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .rule-body {
+        font-size: 19px;
+        color: var(--ink-soft);
+        line-height: 1.45;
+      }
+
+      /* ================= SCENE 4 ================= */
+      .s4-grid {
+        display: grid;
+        grid-template-columns: 1.06fr 0.94fr;
+        gap: 34px;
+        flex: 1;
+        align-items: center;
+      }
+
+      .cli-body {
+        padding: 26px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .cmd-block {
+        padding: 18px 20px;
+        border-radius: 14px;
+        background: #050810;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        font-family: var(--font-mono);
+        font-size: 17px;
+        line-height: 1.55;
+        color: #e0f2fe;
+      }
+
+      .cmd-prompt {
+        color: #34d399;
+        font-weight: 700;
+      }
+
+      .guard-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .guard-item {
+        padding: 16px 20px;
+        border-radius: 14px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .guard-label {
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .guard-sub {
+        font-size: 16px;
+        color: var(--ink-soft);
+        margin-top: 3px;
+      }
+
+      .invoice-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+      }
+
+      .invoice-frame {
+        padding: 14px;
+        border-radius: 20px;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(167, 139, 250, 0.35));
+        box-shadow: 0 32px 72px rgba(0, 0, 0, 0.65);
+      }
+
+      .invoice-img {
+        display: block;
+        height: 610px;
+        width: auto;
+        border-radius: 12px;
+        background: #ffffff;
+      }
+
+      .invoice-meta {
+        margin-top: 14px;
+        font-family: var(--font-mono);
+        font-size: 16px;
+        color: #cbd5e1;
+      }
+
+      /* ================= SCENE 5 ================= */
+      .gws-cmd-bar {
+        padding: 18px 26px;
+        border-radius: 16px;
+        background: #0a101f;
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 26px;
+      }
+
+      .gws-cmd-text {
+        font-family: var(--font-mono);
+        font-size: 21px;
+        font-weight: 700;
+        color: #e0f2fe;
+      }
+
+      .s5-cols {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 26px;
+        flex: 1;
+        margin-bottom: 24px;
+      }
+
+      .gws-card {
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .gws-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 16px;
+        border-radius: 12px;
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 800;
+        width: fit-content;
+      }
+
+      .gws-icon.drive { background: #1e3a8a; color: #dbeafe; border: 1px solid #60a5fa; }
+      .gws-icon.sheets { background: #064e3b; color: #d1fae5; border: 1px solid #34d399; }
+      .gws-icon.cal { background: #78350f; color: #fef3c7; border: 1px solid #fbbf24; }
+
+      .gws-title {
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--ink);
+        margin-top: 10px;
+      }
+
+      .gws-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .gws-list li {
+        font-size: 19px;
+        color: var(--ink-soft);
+        line-height: 1.4;
+        padding-left: 18px;
+        position: relative;
+      }
+
+      .gws-list li::before {
+        content: "▸";
+        position: absolute;
+        left: 0;
+        color: #38bdf8;
+        font-weight: 800;
+      }
+
+      .gws-stat {
+        padding: 14px 18px;
+        border-radius: 12px;
+        background: rgba(7, 11, 20, 0.78);
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 700;
+        color: #6ee7b7;
+      }
+
+      .cta-footer {
+        padding: 18px 28px;
+        border-radius: 16px;
+        background: linear-gradient(90deg, rgba(14, 116, 144, 0.35), rgba(91, 33, 182, 0.35));
+        border: 1px solid rgba(125, 211, 252, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .cta-repo {
+        font-family: var(--font-mono);
+        font-size: 22px;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+
+      .cta-tags {
+        display: flex;
+        gap: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="34.6"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div class="bg-grid"></div>
+
+      <!-- Persistent Top Progress Bar -->
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <!-- Persistent Top HUD -->
+      <header class="hud-top">
+        <div class="brand-lockup">
+          <div class="brand-mark">H</div>
+          <div>
+            <div class="brand-name">Hermes Property Ops</div>
+            <div class="brand-sub">Coastal Palms Demo · 26-Unit Multi-Profile Stack</div>
+          </div>
+        </div>
+        <div class="hud-pills">
+          <span class="hud-pill accent">Multi-Profile Ops</span>
+          <span class="hud-pill">Zalo Bot</span>
+          <span class="hud-pill">SQLite WAL</span>
+          <span class="hud-pill">gws CLI</span>
+        </div>
+      </header>
+
+      <!-- ================= AUDIO TRACKS ================= -->
+      <audio id="vo-1" src="assets/audio/vo1.mp3" data-start="0.15" data-duration="5.73" data-track-index="10"></audio>
+      <audio id="vo-2" src="assets/audio/vo2.mp3" data-start="6.15" data-duration="6.96" data-track-index="10"></audio>
+      <audio id="vo-3" src="assets/audio/vo3.mp3" data-start="13.35" data-duration="6.87" data-track-index="10"></audio>
+      <audio id="vo-4" src="assets/audio/vo4.mp3" data-start="20.55" data-duration="6.68" data-track-index="10"></audio>
+      <audio id="vo-5" src="assets/audio/vo5.mp3" data-start="27.55" data-duration="6.72" data-track-index="10"></audio>
+
+      <!-- ================= SCENE 1: HERMES PROMPT + SUBAGENTS (0.0 -> 6.0) ================= -->
+      <section id="scene-1" class="clip" data-start="0" data-duration="6.0" data-track-index="0" style="z-index: 10;">
+        <div id="s1-inner" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <div class="kicker cyan">01 · Hermes Desktop Orchestrator</div>
+              <h1 class="scene-title">One Prompt. Hermes + Parallel Subagents.</h1>
+            </div>
+            <div class="step-tag">STEP 1 / 5</div>
+          </div>
+
+          <div class="s1-grid">
+            <div id="s1-prompt-card" class="card">
+              <div class="card-bar">
+                <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+                <div class="card-bar-title">hermes desktop · profile: default</div>
+                <span class="badge cyan">primary-reasoning</span>
+              </div>
+              <div class="prompt-body">
+                <div id="s1-user-msg" class="user-bubble">
+                  Run monthly property ops: audit active leases, send the 8 AM Zalo cleaning briefing, bill Unit A-101, and mirror to Google Workspace.
+                </div>
+                <div id="s1-agent-msg" class="agent-reply">
+                  <div class="model-row">
+                    <span class="badge cyan">model_map · primary</span>
+                    <span class="badge violet">delegate_task × 3</span>
+                    <span class="badge emerald">WAL SQLite Shared</span>
+                  </div>
+                  <div class="agent-copy">
+                    Dispatching parallel specialists across the 26-unit portfolio while holding deterministic billing guards on the shared SQLite ledger.
+                  </div>
+                  <div class="tool-line">
+                    &gt; delegate_task(ops-zalo, billing-cli, gws-sync) — 3 workers active
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="subagent-stack">
+              <div id="s1-sub-1" class="sub-card">
+                <div class="sub-top">
+                  <span class="sub-title">Zalo Morning Ops Profile</span>
+                  <span class="status-pill">DISPATCHED</span>
+                </div>
+                <div class="model-row">
+                  <span class="badge violet">model_map · fast-ops</span>
+                  <span class="badge slate">auto-fallback</span>
+                </div>
+                <div class="sub-meta">Open-Meteo rain check + 7d/8d cleaning roster in Vietnamese.</div>
+              </div>
+
+              <div id="s1-sub-2" class="sub-card">
+                <div class="sub-top">
+                  <span class="sub-title">Deterministic Billing CLI</span>
+                  <span class="status-pill">VERIFIED</span>
+                </div>
+                <div class="model-row">
+                  <span class="badge cyan">billing_cli.py</span>
+                  <span class="badge emerald">overwrite guard</span>
+                </div>
+                <div class="sub-meta">Trilingual EN/VN/RU A4 PDF + PNG invoices with auto-PAID closure.</div>
+              </div>
+
+              <div id="s1-sub-3" class="sub-card">
+                <div class="sub-top">
+                  <span class="sub-title">Google Workspace Sync</span>
+                  <span class="status-pill">SYNCED</span>
+                </div>
+                <div class="model-row">
+                  <span class="badge amber">gws CLI</span>
+                  <span class="badge slate">Drive · Sheets · Cal</span>
+                </div>
+                <div class="sub-meta">Idempotent invoice archive, live mirror sheet &amp; recurring reminders.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 2: DESKTOP OPS PAGE + SHARED SQLITE (6.0 -> 13.2) ================= -->
+      <section id="scene-2" class="clip" data-start="6.0" data-duration="7.2" data-track-index="0" style="z-index: 10;">
+        <div id="s2-inner" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <div class="kicker emerald">02 · Live Desktop Operations Page</div>
+              <h1 class="scene-title">Shared SQLite Ledger. Zero Fragile Spreadsheets.</h1>
+            </div>
+            <div class="step-tag">STEP 2 / 5</div>
+          </div>
+
+          <div class="kpi-row">
+            <div id="s2-kpi-1" class="kpi-card">
+              <div class="kpi-label">Portfolio Scope</div>
+              <div class="kpi-value">26 Units</div>
+              <div class="kpi-sub">3 Buildings + Owner Villa</div>
+            </div>
+            <div id="s2-kpi-2" class="kpi-card">
+              <div class="kpi-label">Active Leases</div>
+              <div class="kpi-value">20 Live</div>
+              <div class="kpi-sub">Archived history preserved</div>
+            </div>
+            <div id="s2-kpi-3" class="kpi-card">
+              <div class="kpi-label">Meter Ledger</div>
+              <div class="kpi-value">105 Rows</div>
+              <div class="kpi-sub">kWh · m³ · 18L bottles</div>
+            </div>
+            <div id="s2-kpi-4" class="kpi-card">
+              <div class="kpi-label">Concurrency Mode</div>
+              <div class="kpi-value">WAL SQLite</div>
+              <div class="kpi-sub">15s busy_timeout · 2 profiles</div>
+            </div>
+          </div>
+
+          <div class="s2-main">
+            <div id="s2-table-card" class="card">
+              <div class="card-bar">
+                <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+                <div class="card-bar-title">billing_cli.py status · Coastal Palms Demo</div>
+                <span class="badge emerald">LIVE VIEW</span>
+              </div>
+              <div class="table-wrap">
+                <div class="t-head">
+                  <span>Unit</span><span>Tenant</span><span>Elec (kWh)</span><span>Water (m³)</span><span>Cycle / Rule</span>
+                </div>
+                <div id="s2-row-1" class="t-row">
+                  <span class="t-mono">A-101</span><span>Alex Morgan</span><span>1,450 kWh</span><span>112 m³</span><span><span class="badge emerald">Monthly + Clean</span></span>
+                </div>
+                <div id="s2-row-2" class="t-row">
+                  <span class="t-mono">A-102</span><span>Minh Tran</span><span>2,108 kWh</span><span>164 m³</span><span><span class="badge slate">Self-Clean Exempt</span></span>
+                </div>
+                <div id="s2-row-3" class="t-row">
+                  <span class="t-mono">B-201</span><span>Elena Ivanova</span><span>982 kWh</span><span>76 m³</span><span><span class="badge cyan">Day 09 Meter Cycle</span></span>
+                </div>
+                <div id="s2-row-4" class="t-row">
+                  <span class="t-mono">B-202</span><span>David Park</span><span>1,674 kWh</span><span>131 m³</span><span><span class="badge amber">10:30 Fixed · No Wed</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div id="s2-wal-card" class="card">
+              <div class="card-bar">
+                <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+                <div class="card-bar-title">Multi-Profile Architecture</div>
+              </div>
+              <div class="wal-panel">
+                <div class="wal-title">One Source of Truth</div>
+                <div class="wal-item">
+                  <div class="wal-item-head">profile: default (Desktop)</div>
+                  <div class="wal-item-body">Runs billing audits, skill maintenance, and Google Workspace sync on the primary reasoning model.</div>
+                </div>
+                <div class="wal-item">
+                  <div class="wal-item-head">profile: ops (Zalo Gateway)</div>
+                  <div class="wal-item-body">Vietnamese-first family &amp; staff assistant on a fast ops model + resilience fallback chain.</div>
+                </div>
+                <div class="wal-item">
+                  <div class="wal-item-head">PRAGMA journal_mode=WAL</div>
+                  <div class="wal-item-body">Both profiles read/write concurrently with zero lock crashes or manual sheet copy-paste.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 3: CLEANING / BRIEFING / ZALO BOT (13.2 -> 20.4) ================= -->
+      <section id="scene-3" class="clip" data-start="13.2" data-duration="7.2" data-track-index="0" style="z-index: 10;">
+        <div id="s3-inner" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <div class="kicker violet">03 · 08:00 AM Zalo Operations Bot</div>
+              <h1 class="scene-title">Weather-Aware Cleaning &amp; Vietnamese Briefing.</h1>
+            </div>
+            <div class="step-tag">STEP 3 / 5</div>
+          </div>
+
+          <div class="s3-grid">
+            <div id="s3-phone" class="card zalo-phone">
+              <div class="zalo-header">
+                <div>
+                  <div class="zalo-title">Bot Coastal Palms · Zalo Group</div>
+                  <div class="zalo-sub">cron 08:00 Asia/Ho_Chi_Minh · fast-ops + fallback</div>
+                </div>
+                <span class="badge emerald">5/5 OK</span>
+              </div>
+              <div class="zalo-chat">
+                <div id="s3-msg-1" class="z-msg rain">
+                  <strong>🌧️ Open-Meteo (82% mưa):</strong><br />
+                  Dạ đóng cửa ban công căn trống, ưu tiên dọn trong nhà ạ.
+                </div>
+                <div id="s3-msg-2" class="z-msg">
+                  <strong>🧹 Lịch dọn (7/8 ngày):</strong><br />
+                  • Sáng 10:00: <strong>A-101, A-104</strong> · Chiều: <strong>B-201</strong><br />
+                  • <em>B-202 bỏ qua (không dọn Thứ 4)</em>
+                </div>
+                <div id="s3-msg-3" class="z-msg">
+                  <strong>🔄 Đảo ca ngày mai:</strong> A-103, B-203 sẵn sàng.<br />
+                  <strong>⚡ Ghi điện nước:</strong> B-201, A-102 (kỳ 09–10).
+                </div>
+              </div>
+            </div>
+
+            <div class="s3-rules">
+              <div id="s3-rule-1" class="rule-card">
+                <div class="rule-head">
+                  <span class="rule-title">Alternating 7d / 8d Cycle Engine</span>
+                  <span class="badge violet">4× / month</span>
+                </div>
+                <div class="rule-body">
+                  Tracks baselines per unit, skips self-cleaning leases, and enforces hard blackout days (B-202: 10:30, no Wednesdays).
+                </div>
+              </div>
+
+              <div id="s3-rule-2" class="rule-card">
+                <div class="rule-head">
+                  <span class="rule-title">Elastic Solo-Staff Pacing</span>
+                  <span class="badge amber">Burnout Cap</span>
+                </div>
+                <div class="rule-body">
+                  Caps solo sick-leave load at 2 units/day and previews tomorrow's swap candidates automatically.
+                </div>
+              </div>
+
+              <div id="s3-rule-3" class="rule-card">
+                <div class="rule-head">
+                  <span class="rule-title">Channel-Native Zalo UX</span>
+                  <span class="badge cyan">No Broken Tables</span>
+                </div>
+                <div class="rule-body">
+                  Polite Vietnamese (Dạ...) emoji bullets keep staff aligned while operators read via Zalo translate.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 4: BILLING RUNS + LEDGER AUDITS + REAL INVOICE (20.4 -> 27.4) ================= -->
+      <section id="scene-4" class="clip" data-start="20.4" data-duration="7.0" data-track-index="0" style="z-index: 10;">
+        <div id="s4-inner" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <div class="kicker amber">04 · Deterministic Billing &amp; Ledger Audits</div>
+              <h1 class="scene-title">Trilingual A4 Invoices. Hard Code Guardrails.</h1>
+            </div>
+            <div class="step-tag">STEP 4 / 5</div>
+          </div>
+
+          <div class="s4-grid">
+            <div id="s4-cli-card" class="card">
+              <div class="card-bar">
+                <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+                <div class="card-bar-title">billing/billing_cli.py · Chromium PDF → PNG</div>
+                <span class="badge amber">EN · VN · RU</span>
+              </div>
+              <div class="cli-body">
+                <div id="s4-cmd" class="cmd-block">
+                  <span class="cmd-prompt">$</span> python3 billing/billing_cli.py bill \<br />
+                  &nbsp;&nbsp;--unit A-101 --elec 1450 --water 112 --bottles 3 \<br />
+                  &nbsp;&nbsp;--include-rent --include-cleaning --date 2026-11-26
+                </div>
+
+                <div class="guard-list">
+                  <div id="s4-g-1" class="guard-item">
+                    <div>
+                      <div class="guard-label">Computed &amp; Rendered in One Pass</div>
+                      <div class="guard-sub">240 kWh + 14 m³ + 3 bottles + rent → 10.440.000 ₫ single-page A4</div>
+                    </div>
+                    <span class="badge emerald">1514×1878 PNG</span>
+                  </div>
+
+                  <div id="s4-g-2" class="guard-item">
+                    <div>
+                      <div class="guard-label">Same-Day Overwrite Guard</div>
+                      <div class="guard-sub">Blocks zero-consumption re-runs &amp; PAID overwrites unless --force</div>
+                    </div>
+                    <span class="badge amber">HARD GUARD</span>
+                  </div>
+
+                  <div id="s4-g-3" class="guard-item">
+                    <div>
+                      <div class="guard-label">Auto-PAID &amp; Rent Variance Audit</div>
+                      <div class="guard-sub">Closes prior UNPAID cycle (INV-A101-20261026) · rent_history variance: 0 ₫</div>
+                    </div>
+                    <span class="badge cyan">AUDITED</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="invoice-stage">
+              <div id="s4-invoice-wrap" class="invoice-frame">
+                <img class="invoice-img" src="assets/sample-invoice.png" alt="Synthetic trilingual A4 invoice for Unit A-101" />
+              </div>
+              <div id="s4-invoice-cap" class="invoice-meta">Real output from billing_cli.py · 100% synthetic demo data</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 5: GOOGLE WORKSPACE & CALENDAR REMINDERS (27.4 -> 34.6) ================= -->
+      <section id="scene-5" class="clip" data-start="27.4" data-duration="7.2" data-track-index="0" style="z-index: 10;">
+        <div id="s5-inner" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <div class="kicker emerald">05 · Google Workspace (`gws`) Mirror &amp; Reminders</div>
+              <h1 class="scene-title">Drive, Sheets &amp; Calendar — Zero Duplicates.</h1>
+            </div>
+            <div class="step-tag">STEP 5 / 5</div>
+          </div>
+
+          <div id="s5-cmd" class="gws-cmd-bar">
+            <span class="gws-cmd-text">$ python3 integrations/google_sync.py all</span>
+            <div class="hud-pills">
+              <span class="badge emerald">IDEMPOTENT RE-RUNS</span>
+              <span class="badge cyan">IPv4 AF_INET PINNED</span>
+            </div>
+          </div>
+
+          <div class="s5-cols">
+            <div id="s5-c1" class="card gws-card">
+              <div>
+                <div class="gws-icon drive">GOOGLE DRIVE</div>
+                <div class="gws-title">Invoice Archive</div>
+                <ul class="gws-list" style="margin-top: 16px;">
+                  <li>Auto-creates Ops / Invoices / YYYY-MM folder tree</li>
+                  <li>Uploads official PDF + PNG pairs only (skips scratch backups)</li>
+                  <li>CWD-safe gws --upload sandbox handling</li>
+                </ul>
+              </div>
+              <div class="gws-stat">42 files synced · 0 duplicates</div>
+            </div>
+
+            <div id="s5-c2" class="card gws-card">
+              <div>
+                <div class="gws-icon sheets">GOOGLE SHEETS</div>
+                <div class="gws-title">Live Ledger Mirror</div>
+                <ul class="gws-list" style="margin-top: 16px;">
+                  <li>3 frozen tabs: Active Leases, Invoices &amp; Rent History</li>
+                  <li>Read-only family &amp; accountant visibility</li>
+                  <li>SQLite stays the single source of truth</li>
+                </ul>
+              </div>
+              <div class="gws-stat">3 tabs refreshed · 68 rows live</div>
+            </div>
+
+            <div id="s5-c3" class="card gws-card">
+              <div>
+                <div class="gws-icon cal">GOOGLE CALENDAR</div>
+                <div class="gws-title">Smart Reminders</div>
+                <ul class="gws-list" style="margin-top: 16px;">
+                  <li>9 recurring monthly staggered meter-reading schedules</li>
+                  <li>30-day lease renewal &amp; check-out alerts</li>
+                  <li>Upserts via extendedProperties.vk_sync_key</li>
+                </ul>
+              </div>
+              <div class="gws-stat">17 events active · 0 dupes</div>
+            </div>
+          </div>
+
+          <div id="s5-cta" class="cta-footer">
+            <div class="cta-repo">github.com/vengfulpineappl/hermes-property-ops</div>
+            <div class="cta-tags">
+              <span class="badge cyan">Hermes Agent</span>
+              <span class="badge violet">Multi-Profile</span>
+              <span class="badge emerald">gws CLI</span>
+              <span class="badge amber">Zalo Bot</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TIMED ON-SCREEN CAPTIONS ================= -->
+      <div id="cap-1" class="clip caption-layer" data-start="0.1" data-duration="5.8" data-track-index="5">
+        <div class="caption-box">
+          <div class="caption-pill">
+            One prompt in <span class="hl-cyan">Hermes Desktop</span> — <span class="hl-violet">Hermes</span> orchestrates parallel subagents across 26 units.
+          </div>
+        </div>
+      </div>
+
+      <div id="cap-2" class="clip caption-layer" data-start="6.1" data-duration="7.0" data-track-index="5">
+        <div class="caption-box">
+          <div class="caption-pill">
+            Live status opens on desktop — tracking leases, meters, and a <span class="hl-emerald">shared WAL SQLite ledger</span> with zero spreadsheets.
+          </div>
+        </div>
+      </div>
+
+      <div id="cap-3" class="clip caption-layer" data-start="13.3" data-duration="7.0" data-track-index="5">
+        <div class="caption-box">
+          <div class="caption-pill">
+            At <span class="hl-amber">8:00 AM</span>, the <span class="hl-cyan">Zalo bot</span> briefs staff in Vietnamese — adapting cleaning to rain, blackouts, and swap previews.
+          </div>
+        </div>
+      </div>
+
+      <div id="cap-4" class="clip caption-layer" data-start="20.5" data-duration="6.8" data-track-index="5">
+        <div class="caption-box">
+          <div class="caption-pill">
+            Meter runs render <span class="hl-amber">trilingual A4 invoices</span> automatically — backed by overwrite guards, auto-PAID closure, and rent audits.
+          </div>
+        </div>
+      </div>
+
+      <div id="cap-5" class="clip caption-layer" data-start="27.5" data-duration="7.0" data-track-index="5">
+        <div class="caption-box">
+          <div class="caption-pill">
+            One command syncs <span class="hl-emerald">Google Workspace</span> — Drive invoice archives, a live Sheets mirror, and recurring Calendar reminders.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Global top progress bar across entire 34.6s film
+      tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: 34.6, ease: "none" }, 0);
+
+      // ===== Scene 1 (0.0 -> 6.0) =====
+      tl.fromTo("#s1-inner", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.0);
+      tl.fromTo("#s1-user-msg", { opacity: 0, x: 26 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 0.25);
+      tl.fromTo("#s1-agent-msg", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.85);
+      tl.fromTo("#s1-sub-1", { opacity: 0, x: 36 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 1.5);
+      tl.fromTo("#s1-sub-2", { opacity: 0, x: 36 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 2.15);
+      tl.fromTo("#s1-sub-3", { opacity: 0, x: 36 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 2.8);
+      tl.to("#s1-inner", { opacity: 0, y: -12, duration: 0.3, ease: "power2.in" }, 5.65);
+
+      // ===== Scene 2 (6.0 -> 13.2) =====
+      tl.fromTo("#s2-inner", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 6.0);
+      tl.fromTo(["#s2-kpi-1", "#s2-kpi-2", "#s2-kpi-3", "#s2-kpi-4"], { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.14, ease: "power3.out" }, 6.2);
+      tl.fromTo(["#s2-row-1", "#s2-row-2", "#s2-row-3", "#s2-row-4"], { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.42, stagger: 0.18, ease: "power3.out" }, 7.1);
+      tl.fromTo("#s2-wal-card", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 7.6);
+      tl.to("#s2-inner", { opacity: 0, y: -12, duration: 0.3, ease: "power2.in" }, 12.85);
+
+      // ===== Scene 3 (13.2 -> 20.4) =====
+      tl.fromTo("#s3-inner", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 13.2);
+      tl.fromTo("#s3-msg-1", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.48, ease: "power3.out" }, 13.55);
+      tl.fromTo("#s3-msg-2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.48, ease: "power3.out" }, 14.55);
+      tl.fromTo("#s3-msg-3", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.48, ease: "power3.out" }, 15.6);
+      tl.fromTo(["#s3-rule-1", "#s3-rule-2", "#s3-rule-3"], { opacity: 0, x: 32 }, { opacity: 1, x: 0, duration: 0.48, stagger: 0.35, ease: "power3.out" }, 14.0);
+      tl.to("#s3-inner", { opacity: 0, y: -12, duration: 0.3, ease: "power2.in" }, 20.05);
+
+      // ===== Scene 4 (20.4 -> 27.4) =====
+      tl.fromTo("#s4-inner", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 20.4);
+      tl.fromTo("#s4-cmd", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 20.7);
+      tl.fromTo(["#s4-g-1", "#s4-g-2", "#s4-g-3"], { opacity: 0, x: -26 }, { opacity: 1, x: 0, duration: 0.45, stagger: 0.32, ease: "power3.out" }, 21.3);
+      tl.fromTo("#s4-invoice-wrap", { opacity: 0, scale: 0.92, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.65, ease: "power3.out" }, 21.0);
+      tl.fromTo("#s4-invoice-cap", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 21.7);
+      tl.to("#s4-inner", { opacity: 0, y: -12, duration: 0.3, ease: "power2.in" }, 27.05);
+
+      // ===== Scene 5 (27.4 -> 34.6) =====
+      tl.fromTo("#s5-inner", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 27.4);
+      tl.fromTo("#s5-cmd", { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 27.65);
+      tl.fromTo(["#s5-c1", "#s5-c2", "#s5-c3"], { opacity: 0, y: 28, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.32, ease: "power3.out" }, 28.2);
+      tl.fromTo("#s5-cta", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 30.0);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
